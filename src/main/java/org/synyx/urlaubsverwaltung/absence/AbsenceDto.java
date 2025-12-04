@@ -5,6 +5,8 @@ import org.synyx.urlaubsverwaltung.application.vacationtype.VacationCategory;
 import org.synyx.urlaubsverwaltung.period.DayLength;
 
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 
 import static java.time.format.DateTimeFormatter.ofPattern;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
@@ -37,8 +39,14 @@ public class AbsenceDto extends RepresentationModel<AbsenceDto> {
     private final double absentNumeric;
     private final String category;
     private final Long typeId;
+<<<<<<< Upstream, based on main
     private final String from;
     private final String to;
+=======
+    private final String endDateTime;
+    private final String startDateTime;
+    private final String reason;
+>>>>>>> 34689d2 feat: add exact timestamp and reason to absence via api
 
     AbsenceDto(LocalDate date, DayLength dayLength, AbsencePeriod.RecordInfo recordInfo) {
         this.date = date.format(ofPattern(DATE_PATTERN));
@@ -49,8 +57,32 @@ public class AbsenceDto extends RepresentationModel<AbsenceDto> {
         this.absentNumeric = dayLength.getDuration().doubleValue();
         this.category = recordInfo.getCategory().orElse(null);
         this.typeId = recordInfo.getTypeId().orElse(null);
+<<<<<<< Upstream, based on main
         this.from = recordInfo.getPeriod().map(period -> period.startDate().format(ofPattern(DATE_PATTERN))).orElse(null);
         this.to = recordInfo.getPeriod().map(period -> period.endDate().format(ofPattern(DATE_PATTERN))).orElse(null);
+=======
+        this.endDateTime = null;
+        this.startDateTime = null;
+        this.reason = null;
+
+        if (VacationCategory.OVERTIME.name().equals(category) && id != null) {
+            this.add(linkTo(methodOn(OvertimeAbsenceApiController.class).overtimeAbsence(recordInfo.getPerson().getId(), id)).withRel("overtime"));
+        }
+    }
+    
+    AbsenceDto(LocalDate date, DayLength dayLength, AbsencePeriod.RecordInfo recordInfo, ZonedDateTime startDateTime, ZonedDateTime endDateTime, String reason) {
+        this.date = date.format(ofPattern(DATE_PATTERN));
+        this.absenceType = toAbsenceTypes(recordInfo.getAbsenceType());
+        this.id = recordInfo.getId().orElse(null);
+        this.status = recordInfo.getStatus().name();
+        this.absent = dayLength.name();
+        this.absentNumeric = dayLength.getDuration().doubleValue();
+        this.category = recordInfo.getCategory().orElse(null);
+        this.typeId = recordInfo.getTypeId().orElse(null);
+        this.endDateTime = endDateTime != null ? endDateTime.format(DateTimeFormatter.ISO_DATE_TIME) : null;
+        this.startDateTime = startDateTime != null ? startDateTime.format(DateTimeFormatter.ISO_DATE_TIME) : null;
+        this.reason = reason;
+>>>>>>> 34689d2 feat: add exact timestamp and reason to absence via api
 
         if (VacationCategory.OVERTIME.name().equals(category) && id != null) {
             this.add(linkTo(methodOn(OvertimeAbsenceApiController.class).overtimeAbsence(recordInfo.getPerson().getId(), id)).withRel("overtime"));
@@ -99,6 +131,7 @@ public class AbsenceDto extends RepresentationModel<AbsenceDto> {
         return typeId;
     }
 
+<<<<<<< Upstream, based on main
     /**
      * @return the first day of the whole vacation or sick note, not only of the requested days
      */
@@ -111,5 +144,17 @@ public class AbsenceDto extends RepresentationModel<AbsenceDto> {
      */
     public String getTo() {
         return to;
+=======
+    public String getEndDateTime() {
+        return endDateTime;
+    }
+
+    public String getStartDateTime() {
+        return startDateTime;
+    }
+
+    public String getReason() {
+        return reason;
+>>>>>>> 34689d2 feat: add exact timestamp and reason to absence via api
     }
 }
