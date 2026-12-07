@@ -1,9 +1,16 @@
 <!doctype html>
-<html lang="en" th:lang="${language}" th:class="|theme-${theme}|" xmlns:th="http://www.thymeleaf.org">
+<html
+  lang="en"
+  th:lang="${language}"
+  th:class="|theme-${theme}|"
+  th:data-nav-collapsed="${navigationCollapsed ? 'true' : null}"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:asset="http://www.w3.org/1999/xhtml"
+>
   <head
     th:replace="~{_layout::head(title=~{::title}, styles=~{::styles}, scriptsDefer=~{::scriptsDefer}, preload=~{::preload})}"
   >
-    <title th:text="#{absences.overview.header.title}">Absence Overview</title>
+    <title th:replace="~{fragments/page-title::page-title(#{absences.overview.header.title})}"></title>
     <th:block th:fragment="styles">
       <link rel="stylesheet" type="text/css" th:href="@{/css/absences-overview.css}" />
     </th:block>
@@ -14,7 +21,7 @@
       <script defer type="module" asset:src="absences_overview.js"></script>
     </th:block>
   </head>
-  <body th:replace="~{_layout::body(~{::main})}">
+  <body th:replace="~{_layout::body(content=~{::main})}">
     <main th:fragment="main">
       <div class="content-container content--max-w">
         <div
@@ -42,7 +49,7 @@
               style="grid-template-columns: min-content minmax(0, 22rem) 1fr"
             >
               <label
-                class="mb-1 md:mb-0 m-0 col-start-1 row-start-1"
+                class="mb-1 col-start-1 row-start-1 @3xl/main:mb-0"
                 for="yearSelect"
                 th:text="#{absences.overview.year}"
               >
@@ -115,44 +122,32 @@
                   </th:block>
                 </select>
               </span>
-                
-              <th:block th:if="${not #lists.isEmpty(visibleDepartments)}">
+
+              <th:block th:if="${departmentPicker != null}">
                 <label
-                  class="mt-4 mb-1 col-start-1 col-end-1 row-start-3 @3xl/main:mt-0 @3xl/main:mb-2"
-                  for="departmentSelect"
+                  class="mt-4 mb-1 col-start-1 col-end-1 row-start-3 @3xl/main:mt-0 @3xl/main:mb-0"
+                  for="department-picker"
                   th:text="#{absences.overview.department}"
                 >
                   Department
                 </label>
-                <select
-                  th:replace="~{fragments/select::multi(id='departmentSelect', name='department', options=~{::department-select-options}, className='row-start-3')}"
-                  id="departmentSelect"
-                >
-                  <th:block th:fragment="department-select-options">
-                    <option
-                      th:each="department : ${visibleDepartments}"
-                      value=""
-                      th:value="${department.name}"
-                      th:selected="${#lists.contains(selectedDepartments, department.name)}"
-                      th:text="${department.name}"
-                    ></option>
-                  </th:block>
-                </select>
-                <p class="uv-help-block hidden @3xl/main:flex col-start-3 row-start-3">
-                  <svg th:replace="~{icon/info::svg(className='uv-help-block-icon')}"></svg>
-                  <th:block th:text="#{absences.overview.department.help}"></th:block>
-                </p>
+                <div class="col-start-2 col-end-2 row-start-3">
+                  <uv-department-picker
+                    th:replace="~{fragments/department-picker::department-picker(id='department-picker', picker=${departmentPicker})}"
+                  ></uv-department-picker>
+                </div>
               </th:block>
             </div>
           </form>
         </div>
       </div>
+
       <div class="max-w-7xl px-8 mx-auto mt-8">
         <hr class="print:hidden" />
-        <div th:each="month : ${absenceOverview.months}" class="mb-14 print:break-inside-avoid">
+        <div th:each="month : ${absenceOverview.months}" class="mb-14">
           <h2
             th:id="${'absence-table-' + month.nameOfMonth}"
-            class="text-2xl"
+            class="text-2xl print:break-after-avoid"
             th:classappend="${#lists.size(absenceOverview.months) == 1 ? 'hidden print:block' : ''}"
           >
             <th:block th:text="${month.nameOfMonth}" />
@@ -172,17 +167,11 @@
               <tr>
                 <th
                   scope="col"
-                  class="print:hidden cursor-default p-2 sticky -left-0.5 bg-gradient-to-r from-white dark:from-zinc-900 dark:via-zinc-900 z-40"
+                  class="print:hidden cursor-default p-2 sticky -left-0.5 bg-linear-to-r from-white dark:from-zinc-900 dark:via-zinc-900"
                 >
                   &nbsp;
                 </th>
-                <th
-                  scope="col"
-                  class="cursor-default p-2"
-                  data-sortable
-                  data-sorted="true"
-                  data-sort-direction="asc"
-                >
+                <th scope="col" class="cursor-default p-2" data-sortable data-sorted="true" data-sort-direction="asc">
                   &nbsp;
                 </th>
                 <th
@@ -190,7 +179,6 @@
                   scope="col"
                   class="non-sortable cursor-default vacationOverview-cal-head"
                   th:classappend="|${day.today ? 'today' : ''}${day.weekend ? ' weekend' : ''}|"
-                  th:style="${day.today ? '--vacation-overview-rows: ' + #lists.size(month.persons) : ''}"
                 >
                   <div class="p-2 leading-none text-center">
                     <span class="font-bold block" th:text="${day.dayOfMonth}"></span>
@@ -213,69 +201,99 @@
                   </div>
                 </th>
                 <th scope="row" class="py-0.5 pl-2 pr-4 print:py-1.5">
-                  <a
-                    th:href="@{/web/person/__${person.id}__/overview}"
-                    class="icon-link"
-                    data-turbo="false"
-                  >
+                  <a th:href="@{/web/person/__${person.id}__/overview}" class="icon-link" data-turbo="false">
                     <div class="flex flex-col justify-center leading-tight">
                       <th:block th:text="${person.firstName}" />&nbsp;
                       <span th:text="${person.lastName}"></span>
                     </div>
                   </a>
                 </th>
-                <td th:each="absence : ${person.days}">
+                <td
+                  th:each="day, dayStat : ${person.days}"
+                  th:classappend="${month.days[dayStat.index].today} ? 'today' : ''"
+                  th:data-title="${day.publicHolidayName}"
+                >
                   <div
                     class="cal-day"
-                    th:classappend="|${absence.type != null && absence.type.absenceFull ? 'absence-full absence-full--solid' : ''}${absence.type != null && absence.type.absenceMorning ? ' absence-morning absence-morning--solid' : ''}${absence.type != null && absence.type.absenceNoon ? ' absence-noon absence-noon--solid' : ''}${absence.type != null && absence.type.waitingAbsenceFull ? ' absence-full absence-full--outline' : ''}${absence.type != null && absence.type.waitingAbsenceMorning ? ' absence-morning absence-morning--outline' : ''}${absence.type != null && absence.type.waitingAbsenceNoon ? ' absence-noon absence-noon--outline' : ''}${absence.type != null && absence.type.temporaryAllowedAbsenceFull ? ' absence-full absence-full--outline-solid-half' : ''}${absence.type != null && absence.type.temporaryAllowedAbsenceMorning ? ' absence-morning absence-morning--outline-solid-half' : ''}${absence.type != null && absence.type.temporaryAllowedAbsenceNoon ? ' absence-noon absence-noon--outline-solid-half' : ''}${absence.type != null && absence.type.allowedCancellationRequestedAbsenceFull ? ' absence-full absence-full--outline-solid-second-half' : ''}${absence.type != null && absence.type.allowedCancellationRequestedAbsenceMorning ? ' absence-morning absence-morning--outline-solid-second-half' : ''}${absence.type != null && absence.type.allowedCancellationRequestedAbsenceNoon ? ' absence-noon absence-noon--outline-solid-second-half' : ''}${absence.type != null && absence.type.activeSickNoteFull ? ' sick-note-full absence-full--solid' : ''}${absence.type != null && absence.type.activeSickNoteMorning ? ' sick-note-morning absence-morning--solid' : ''}${absence.type != null && absence.type.activeSickNoteNoon ? ' sick-note-noon absence-noon--solid' : ''}${absence.type != null && absence.type.waitingSickNoteFull ? ' sick-note-full absence-full--outline' : ''}${absence.type != null && absence.type.waitingSickNoteMorning ? ' sick-note-morning absence-morning--outline' : ''}${absence.type != null && absence.type.waitingSickNoteNoon ? ' sick-note-noon absence-noon--outline' : ''}${absence.type != null && absence.type.publicHolidayFull ? ' public-holiday-full' : ''}${absence.type != null && absence.type.publicHolidayMorning ? ' public-holiday-morning' : ''}${absence.type != null && absence.type.publicHolidayNoon ? ' public-holiday-noon' : ''}${absence.workday ? '' : ' no-workday'}|"
-                    th:styleappend="|${absence.type.color.morning != null ? '--absence-bar-color-morning:var(--absence-color-'+absence.type.color.morning+');' : ''}${absence.type.color.noon != null ? '--absence-bar-color-noon:var(--absence-color-'+absence.type.color.noon+');' : ''}${absence.type.color.full != null ? '--absence-bar-color:var(--absence-color-'+absence.type.color.full+');' : ''}|"
+                    th:classappend="|${day.type.publicHolidayFull ? 'public-holiday-full' : ''}${day.type.publicHolidayMorning ? ' public-holiday-morning' : ''}${day.type.publicHolidayNoon ? ' public-holiday-noon' : ''}${day.type.blackoutPeriod ? ' blackout-period' : ''}${day.workday ? '' : ' no-workday'}|"
+                    th:title="${day.type.blackoutPeriodDescription}"
                   >
-                    <div
-                      th:if="${not absence.workday}"
-                      class=""
-                      style="height: 100%; display: flex; align-items: center; justify-content: center"
-                    >
-                      <svg
-                        th:replace="~{icon/slash::svg(className='no-workday-icon w-5 h-5 -translate-y-px')}"
-                      ></svg>
+                    <span
+                      th:if="${day.type.blackoutPeriod}"
+                      class="sr-only"
+                      th:text="${day.type.blackoutPeriodDescription}"
+                    ></span>
+                    <div th:if="${not day.workday}" class="no-workday-marker" aria-hidden="true">
+                      <svg th:replace="~{icon/slash::svg(className='no-workday-icon w-5 h-5 -translate-y-px')}"></svg>
                     </div>
-                    <span class="hidden print:inline print:font-mono">
-                      <th:block
-                        th:if="${absence.type.absenceMorning}"
-                        th:text="#{absences.overview.absence.morning.abbr}"
+                    <span
+                      th:if="${day.publicHolidayName != null and #lists.isEmpty(day.bars.?[kind.name() == 'BRIDGE'])}"
+                      class="sr-only"
+                      th:text="${day.publicHolidayName}"
+                    ></span>
+                    <th:block
+                      th:each="bar : ${day.bars}"
+                      th:with="barClass=|absence-bar absence-bar--${#strings.toLowerCase(bar.half)} absence-bar--${#strings.toLowerCase(bar.kind)} absence-bar--status-${#strings.toLowerCase(bar.status)}${bar.roundedStart ? ' absence-bar--start' : ''}${bar.roundedEnd ? ' absence-bar--end' : ''}|, barStyle=|--absence-bar-color:var(--absence-color-${bar.color});--absence-bar-label-color:var(--absence-label-color-${bar.color})${bar.status.name() == 'TEMPORARY_ALLOWED' ? ';--quarters-to-bar-middle:' + bar.quartersToBarMiddle : ''}|, barHref=${bar.applicationId != null} ? @{/web/application/{id} (id=${bar.applicationId})} : (${bar.sickNoteId != null} ? @{/web/sicknote/{id} (id=${bar.sickNoteId})})"
+                    >
+                      <a
+                        th:if="${barHref != null}"
+                        th:class="${barClass}"
+                        th:style="${barStyle}"
+                        th:data-title="${bar.title}"
+                        th:href="${barHref}"
+                        th:tabindex="${bar.tabStop} ? null : '-1'"
                       >
+                        <th:block th:fragment="absence-bar-content(bar)">
+                          <span class="sr-only" th:text="${bar.title}"></span>
+                          <span
+                            th:if="${bar.label != null}"
+                            class="absence-bar-label"
+                            aria-hidden="true"
+                            th:style="|--label-halves:${bar.labelHalves}|"
+                            th:text="${bar.label}"
+                          ></span>
+                        </th:block>
+                      </a>
+                      <span
+                        th:unless="${barHref != null}"
+                        th:class="${barClass}"
+                        th:style="${barStyle}"
+                        th:data-title="${bar.title}"
+                      >
+                        <th:block th:replace="~{::absence-bar-content(${bar})}"></th:block>
+                      </span>
+                    </th:block>
+                    <span class="hidden print:inline print:font-mono">
+                      <th:block th:if="${day.type.absenceMorning}" th:text="#{absences.overview.absence.morning.abbr}">
                       </th:block>
                       <th:block
-                        th:if="${absence.type.absenceNoon}"
+                        th:if="${day.type.absenceNoon}"
                         th:text="#{absences.overview.absence.noon.abbr}"
                       ></th:block>
+                      <th:block th:if="${day.type.absenceFull}" th:text="#{absences.overview.absence.abbr}"></th:block>
                       <th:block
-                        th:if="${absence.type.absenceFull}"
-                        th:text="#{absences.overview.absence.abbr}"
-                      ></th:block>
-                      <th:block
-                        th:if="${absence.type.waitingAbsenceMorning}"
+                        th:if="${day.type.waitingAbsenceMorning}"
                         th:text="#{absences.overview.absence.morning.waiting.abbr}"
                       >
                       </th:block>
                       <th:block
-                        th:if="${absence.type.waitingAbsenceNoon}"
+                        th:if="${day.type.waitingAbsenceNoon}"
                         th:text="#{absences.overview.absence.noon.waiting.abbr}"
                       ></th:block>
                       <th:block
-                        th:if="${absence.type.waitingAbsenceFull}"
+                        th:if="${day.type.waitingAbsenceFull}"
                         th:text="#{absences.overview.absence.waiting.abbr}"
                       ></th:block>
                       <th:block
-                        th:if="${absence.type.activeSickNoteMorning}"
+                        th:if="${day.type.activeSickNoteMorning}"
                         th:text="#{absences.overview.sick.morning.abbr}"
                       ></th:block>
                       <th:block
-                        th:if="${absence.type.activeSickNoteNoon}"
+                        th:if="${day.type.activeSickNoteNoon}"
                         th:text="#{absences.overview.sick.noon.abbr}"
                       ></th:block>
                       <th:block
-                        th:if="${absence.type.activeSickNoteFull}"
+                        th:if="${day.type.activeSickNoteFull}"
                         th:text="#{absences.overview.sick.abbr}"
                       ></th:block>
                     </span>
@@ -286,10 +304,7 @@
           </table>
         </div>
         <div id="vacationOverviewLegend" class="mb-8 print:break-inside-avoid">
-          <table
-            aria-hidden="true"
-            class="vacationOverview-legend-table sticky left-4 text-sm print:font-mono"
-          >
+          <table aria-hidden="true" class="vacationOverview-legend-table sticky left-4 text-sm print:font-mono">
             <caption th:text="#{absences.overview.legendTitle}"></caption>
             <tbody>
               <tr>
@@ -304,6 +319,12 @@
               </tr>
               <tr>
                 <td class="vacationOverview-legend-colorbox">
+                  <div class="cal-day blackout-period"></div>
+                </td>
+                <td class="vacationOverview-legend-text" th:text="#{absences.overview.blackout-period}"></td>
+              </tr>
+              <tr>
+                <td class="vacationOverview-legend-colorbox">
                   <div class="cal-day flex items-center justify-center">
                     <svg th:replace="~{icon/slash::svg(className='no-workday-icon')}" />
                   </div>
@@ -312,17 +333,24 @@
               </tr>
               <tr th:each="vacationTypeColor : ${vacationTypeColors}">
                 <td class="vacationOverview-legend-colorbox">
-                  <div
-                    class="cal-day absence-full absence-full--solid"
-                    th:styleappend="|--absence-bar-color:var(--absence-color-${vacationTypeColor.color});|"
-                  ></div>
+                  <div class="cal-day">
+                    <span
+                      class="absence-bar absence-bar--full absence-bar--solid absence-bar--status-allowed absence-bar--start absence-bar--end"
+                      th:styleappend="|--absence-bar-color:var(--absence-color-${vacationTypeColor.color});|"
+                    ></span>
+                  </div>
                   <span class="hidden print:inline" th:text="#{absences.overview.absence.abbr}"></span>
                 </td>
                 <td class="vacationOverview-legend-text" th:text="${vacationTypeColor.label}"></td>
               </tr>
               <tr th:if="${sickNoteLegendVisible}">
                 <td class="vacationOverview-legend-colorbox">
-                  <div class="cal-day sick-note-full absence-full--solid"></div>
+                  <div class="cal-day">
+                    <span
+                      class="absence-bar absence-bar--full absence-bar--solid absence-bar--status-allowed absence-bar--start absence-bar--end"
+                      style="--absence-bar-color: var(--absence-color-SICK_NOTE)"
+                    ></span>
+                  </div>
                   <span class="hidden print:inline" th:text="#{absences.overview.sick.abbr}"></span>
                 </td>
                 <td class="vacationOverview-legend-text" th:text="#{absences.overview.sick}"></td>

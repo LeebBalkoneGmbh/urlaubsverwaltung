@@ -19,6 +19,7 @@ import org.synyx.urlaubsverwaltung.application.vacationtype.VacationTypeColor;
 import org.synyx.urlaubsverwaltung.application.vacationtype.VacationTypeService;
 import org.synyx.urlaubsverwaltung.department.Department;
 import org.synyx.urlaubsverwaltung.department.DepartmentService;
+import org.synyx.urlaubsverwaltung.department.web.DepartmentPickerDto;
 import org.synyx.urlaubsverwaltung.person.Person;
 import org.synyx.urlaubsverwaltung.person.PersonService;
 import org.synyx.urlaubsverwaltung.publicholiday.PublicHolidaysService;
@@ -33,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static java.lang.Integer.parseInt;
 import static java.util.Comparator.comparing;
@@ -98,35 +100,40 @@ public class GlobalAbsenceOverview2ViewController implements HasLaunchpad {
         @RequestParam(required = false) Integer year,
         @RequestParam(required = false) String month,
         @RequestParam(name = "department", required = false, defaultValue = "") List<String> rawSelectedDepartments,
+        @RequestParam(name = "allPersons", required = false, defaultValue = "false") boolean allPersonsSelected,
         Model model, Locale locale) {
 
         final Person signedInUser = personService.getSignedInUser();
+        final boolean isSignedInUserBossOrOffice = signedInUser.hasRole(BOSS) || signedInUser.hasRole(OFFICE);
+        final List<Person> membersOfSignedInUser = isSignedInUserBossOrOffice
+            ? personService.getActivePersons()
+            : getActiveManagedMembersOfPerson(signedInUser);
 
         final List<Person> overviewPersons;
         if (departmentService.getNumberOfDepartments() > 0) {
 
             final List<Department> visibleDepartments = departmentService.getAllDepartments();
-            model.addAttribute("visibleDepartments", visibleDepartments);
 
             if (visibleDepartments.isEmpty()) {
                 overviewPersons = List.of(signedInUser);
             } else {
-                final List<String> selectedDepartmentNames = getSelectedDepartmentNames(rawSelectedDepartments);
-                
-                if (selectedDepartmentNames.isEmpty()) {
-                    selectedDepartmentNames.addAll(visibleDepartments.stream().map(Department::getName).toList());
-                }
-                
-                model.addAttribute("selectedDepartments", selectedDepartmentNames);
-                
-                overviewPersons = visibleDepartments.stream()
-                    .filter(department -> selectedDepartmentNames.contains(department.getName()))
-                    .map(Department::getMembers)
-                    .flatMap(List::stream)
-                    .filter(member -> !member.isInactive())
-                    .distinct()
-                    .sorted(comparing(Person::getFirstName))
-                    .toList();
+                final List<Person> allPersons = activeDistinctSortedByFirstName(Stream.concat(
+                    visibleDepartments.stream().map(Department::getMembers).flatMap(List::stream),
+                    membersOfSignedInUser.stream()
+                ));
+
+                final List<String> selectedDepartmentNames = allPersonsSelected
+                    ? List.of()
+                    : getSelectedDepartmentNames(rawSelectedDepartments, visibleDepartments, signedInUser);
+                model.addAttribute("departmentPicker",
+                    toDepartmentPicker(visibleDepartments, selectedDepartmentNames, allPersonsSelected, allPersons.size()));
+
+                overviewPersons = allPersonsSelected
+                    ? allPersons
+                    : activeDistinctSortedByFirstName(visibleDepartments.stream()
+                        .filter(department -> selectedDepartmentNames.contains(department.getName()))
+                        .map(Department::getMembers)
+                        .flatMap(List::stream));
             }
         } else {
             overviewPersons = personService.getActivePersons();
@@ -148,9 +155,40 @@ public class GlobalAbsenceOverview2ViewController implements HasLaunchpad {
         return "absences/global-absences-overview2";
     }
     
-    private List<String> getSelectedDepartmentNames(List<String> rawSelectedDepartments) {
-        final List<String> preparedSelectedDepartments = rawSelectedDepartments.stream().filter(StringUtils::hasText).toList();
-        return preparedSelectedDepartments.isEmpty() ? new ArrayList<>() : preparedSelectedDepartments;
+    private List<String> getSelectedDepartmentNames(List<String> rawSelectedDepartments, List<Department> departments, Person signedInUser) {
+        final List<String> visibleDepartmentNames = departments.stream().map(Department::getName).toList();
+        final List<String> preparedSelectedDepartments = rawSelectedDepartments.stream()
+            .filter(StringUtils::hasText)
+            .filter(visibleDepartmentNames::contains)
+            .toList();
+        if (!preparedSelectedDepartments.isEmpty()) {
+            return preparedSelectedDepartments;
+        }
+
+        final List<String> departmentNamesOfSignedInUser = departmentService.getAssignedDepartmentsOfMember(signedInUser).stream()
+            .map(Department::getName)
+            .toList();
+        return departmentNamesOfSignedInUser.isEmpty() ? List.of(departments.getFirst().getName()) : departmentNamesOfSignedInUser;
+    }
+
+    private static List<Person> activeDistinctSortedByFirstName(Stream<Person> persons) {
+        return persons
+            .filter(Person::isActive)
+            .distinct()
+            .sorted(comparing(Person::getFirstName))
+            .toList();
+    }
+
+    private static DepartmentPickerDto toDepartmentPicker(List<Department> visibleDepartments, List<String> selectedDepartmentNames,
+                                                          boolean allPersonsSelected, int allPersonsCount) {
+        final List<DepartmentPickerDto.Option> options = visibleDepartments.stream()
+            .map(department -> new DepartmentPickerDto.Option(
+                department.getName(),
+                (int) department.getMembers().stream().filter(Person::isActive).count(),
+                selectedDepartmentNames.contains(department.getName())
+            ))
+            .toList();
+        return new DepartmentPickerDto(options, allPersonsSelected, allPersonsCount);
     }
     
     private List<GlobalOverviewApplicationDto> getApplications(List<Person> person, DateRange dateRange, Locale locale) {
@@ -256,11 +294,7 @@ public class GlobalAbsenceOverview2ViewController implements HasLaunchpad {
         return now.with(firstOrLastOfMonthSupplier.get());
     }
 
-    private List<Person> getActiveMembersOfPerson(final Person person) {
-
-        if (person.hasRole(BOSS) || person.hasRole(OFFICE)) {
-            return personService.getActivePersons();
-        }
+    private List<Person> getActiveManagedMembersOfPerson(final Person person) {
 
         final List<Person> relevantPersons = new ArrayList<>();
         if (person.hasRole(DEPARTMENT_HEAD)) {

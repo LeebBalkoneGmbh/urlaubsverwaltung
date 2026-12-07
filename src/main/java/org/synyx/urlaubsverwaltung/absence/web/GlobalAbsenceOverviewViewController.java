@@ -208,7 +208,7 @@ public class GlobalAbsenceOverviewViewController implements HasLaunchpad, HasPer
         final AbsenceOverviewDto absenceOverview = new AbsenceOverviewDto(months);
         model.addAttribute("absenceOverview", absenceOverview);
 
-        return "absences/absences-overview";
+        return "absences/global-absences-overview";
     }
 
     private List<VacationTypeColorDto> prepareVacationTypeColorsForLegend(boolean isSignedInUserAllowedToSeeAbsences, boolean isSignedInUserInOverview, List<VacationType<?>> vacationTypes, Locale locale) {
@@ -680,7 +680,7 @@ public class GlobalAbsenceOverviewViewController implements HasLaunchpad, HasPer
             case SICK -> ownAbsence || isSignedInUserAllowedToViewAllSickNotes || managedMembersOfSignedInUser.contains(person)
                 ? new AbsenceBars.Detail(AbsenceBars.DetailPage.SICK_NOTE, id)
                 : null;
-            case PUBLIC_HOLIDAY, NO_WORKDAY -> null;
+            case PUBLIC_HOLIDAY, COMPANY_CLOSURE, NO_WORKDAY -> null;
         };
     }
 
