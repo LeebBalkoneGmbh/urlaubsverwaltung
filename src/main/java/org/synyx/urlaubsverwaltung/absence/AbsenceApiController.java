@@ -32,12 +32,9 @@ import static org.synyx.urlaubsverwaltung.absence.AbsenceDto.AbsenceType.NO_WORK
 import static org.synyx.urlaubsverwaltung.absence.AbsenceDto.AbsenceType.PUBLIC_HOLIDAY;
 import static org.synyx.urlaubsverwaltung.absence.AbsenceDto.AbsenceType.SICK_NOTE;
 import static org.synyx.urlaubsverwaltung.absence.AbsenceDto.AbsenceType.VACATION;
-<<<<<<< Upstream, based on main
 import static org.synyx.urlaubsverwaltung.period.DateLimits.MAXIMUM_REQUESTED_DURATION;
 import static org.synyx.urlaubsverwaltung.period.DateLimits.exceedsMaximumRequestedDuration;
-=======
 import org.synyx.urlaubsverwaltung.application.application.ApplicationService;
->>>>>>> 34689d2 feat: add exact timestamp and reason to absence via api
 import static org.synyx.urlaubsverwaltung.security.SecurityRules.IS_BOSS_OR_OFFICE;
 
 @Tag(
