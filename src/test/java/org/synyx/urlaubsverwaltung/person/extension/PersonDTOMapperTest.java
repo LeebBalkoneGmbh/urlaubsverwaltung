@@ -13,6 +13,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.synyx.urlaubsverwaltung.person.MailNotification.NOTIFICATION_EMAIL_APPLICATION_ALLOWED;
+import static org.synyx.urlaubsverwaltung.person.Role.COMPANY_CALENDAR_VIEW;
 import static org.synyx.urlaubsverwaltung.person.Role.OFFICE;
 import static org.synyx.urlaubsverwaltung.person.Role.USER;
 
@@ -73,6 +74,18 @@ class PersonDTOMapperTest {
 
             assertThat(dto.permissions()).containsOnly(RoleDTO.OFFICE);
             assertThat(dto.enabled()).isFalse();
+        }
+
+        @Test
+        void unknownRoleIsNotPublishedToExtensionApi() {
+
+            final Person person = new Person("muster", "Muster", "Marlene", "muster@example.org");
+            person.setId(1L);
+            person.setPermissions(Set.of(USER, COMPANY_CALENDAR_VIEW));
+
+            final PersonDTO dto = PersonDTOMapper.toPersonDTO(person);
+
+            assertThat(dto.permissions()).containsOnly(RoleDTO.USER);
         }
     }
 

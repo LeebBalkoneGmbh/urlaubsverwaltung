@@ -22,6 +22,7 @@ import java.util.Objects;
 
 import static org.synyx.urlaubsverwaltung.application.me.ApplicationsViewController.MY_APPLICATIONS_ANONYMOUS_PATH;
 import static org.synyx.urlaubsverwaltung.person.Role.BOSS;
+import static org.synyx.urlaubsverwaltung.person.Role.COMPANY_CALENDAR_VIEW;
 import static org.synyx.urlaubsverwaltung.person.Role.DEPARTMENT_HEAD;
 import static org.synyx.urlaubsverwaltung.person.Role.OFFICE;
 import static org.synyx.urlaubsverwaltung.person.Role.SECOND_STAGE_AUTHORITY;
@@ -127,10 +128,12 @@ public class FrameDataProvider implements DataProviderInterface {
         final String myApplicationsStatistics = "/web/persons/me/applications/statistics";
         final String mySicknotes = MY_SICKNOTES_ANONYMOUS_PATH;
         final String overtime = "/web/overtime";
-        final String globalAbsences = "/web/global-absences";
 
         elements.add(new NavigationItemDto("basic-overview-link", overview, "nav.basic.overview", "house", url.equals(overview)));
-        elements.add(new NavigationItemDto("global-absences-link", globalAbsences, "nav.global-absences.title", "calendar-range", url.equals(globalAbsences)));
+        if (user.hasRole(COMPANY_CALENDAR_VIEW)) {
+            final String globalAbsences = "/web/global-absences";
+            elements.add(new NavigationItemDto("global-absences-link", globalAbsences, "nav.global-absences.title", "calendar-range", url.equals(globalAbsences)));
+        }
         elements.add(new NavigationItemDto("basic-application-link", application, "nav.basic.absence-todos", "list-todo", url.equals(application)));
         elements.add(new NavigationItemDto("basic-absence-overview-link", absenceOverview, "nav.basic.absence-overview", "calendar-range", url.equals(absenceOverview)));
 

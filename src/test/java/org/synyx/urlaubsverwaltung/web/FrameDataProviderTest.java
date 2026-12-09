@@ -29,6 +29,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.synyx.urlaubsverwaltung.person.Role.BOSS;
+import static org.synyx.urlaubsverwaltung.person.Role.COMPANY_CALENDAR_VIEW;
 import static org.synyx.urlaubsverwaltung.person.Role.DEPARTMENT_HEAD;
 import static org.synyx.urlaubsverwaltung.person.Role.OFFICE;
 import static org.synyx.urlaubsverwaltung.person.Role.SECOND_STAGE_AUTHORITY;
@@ -313,6 +314,46 @@ class FrameDataProviderTest {
         assertThat(modelAndView.getModelMap().get("navigation"))
             .isInstanceOfSatisfying(NavigationDto.class, dto ->
                 assertThat(dto.company()).isEmpty());
+    }
+
+    @Test
+    void postHandleNavigationContainsGlobalAbsencesLinkWithCompanyCalendarViewPermission() {
+        mockSettings(true, false, false, false);
+
+        final Person person = new Person();
+        person.setId(10L);
+        person.setPermissions(List.of(USER, COMPANY_CALENDAR_VIEW));
+        person.setEmail("person@example.org");
+        when(personService.getSignedInUser()).thenReturn(person);
+
+        final ModelAndView modelAndView = new ModelAndView();
+        modelAndView.setViewName("someView");
+
+        sut.postHandle(new MockHttpServletRequest(), null, null, modelAndView);
+
+        assertThat(modelAndView.getModelMap().get("navigation"))
+            .isInstanceOfSatisfying(NavigationDto.class, dto ->
+                assertThat(dto.basic()).contains(basicGlobalAbsencesLink()));
+    }
+
+    @Test
+    void postHandleNavigationWithoutCompanyCalendarViewPermissionHasNoGlobalAbsencesLink() {
+        mockSettings(true, false, false, false);
+
+        final Person person = new Person();
+        person.setId(10L);
+        person.setPermissions(List.of(USER, BOSS, OFFICE));
+        person.setEmail("person@example.org");
+        when(personService.getSignedInUser()).thenReturn(person);
+
+        final ModelAndView modelAndView = new ModelAndView();
+        modelAndView.setViewName("someView");
+
+        sut.postHandle(new MockHttpServletRequest(), null, null, modelAndView);
+
+        assertThat(modelAndView.getModelMap().get("navigation"))
+            .isInstanceOfSatisfying(NavigationDto.class, dto ->
+                assertThat(dto.basic()).doesNotContain(basicGlobalAbsencesLink()));
     }
 
     @Test
@@ -787,6 +828,14 @@ class FrameDataProviderTest {
 
     private static NavigationItemDto basicOverviewLink(long userId, boolean active) {
         return new NavigationItemDto("basic-overview-link", "/web/person/%d/overview".formatted(userId), "nav.basic.overview", "house", active);
+    }
+
+    private static NavigationItemDto basicGlobalAbsencesLink() {
+        return basicGlobalAbsencesLink(false);
+    }
+
+    private static NavigationItemDto basicGlobalAbsencesLink(boolean active) {
+        return new NavigationItemDto("global-absences-link", "/web/global-absences", "nav.global-absences.title", "calendar-range", active);
     }
 
     private static NavigationItemDto basicApplicationLink() {

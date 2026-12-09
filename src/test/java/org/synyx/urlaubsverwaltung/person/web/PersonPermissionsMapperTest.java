@@ -38,7 +38,8 @@ class PersonPermissionsMapperTest {
                 Role.APPLICATION_EDIT,
                 Role.APPLICATION_CANCEL,
                 Role.APPLICATION_CANCELLATION_REQUESTED
-            ))
+            )),
+            arguments(PersonPermissionsRoleDto.COMPANY_CALENDAR_VIEW, List.of(Role.COMPANY_CALENDAR_VIEW))
         );
     }
 
@@ -78,7 +79,8 @@ class PersonPermissionsMapperTest {
             arguments(Role.APPLICATION_ADD, List.of(PersonPermissionsRoleDto.APPLICATION_ADD_CANCEL_EDIT)),
             arguments(Role.APPLICATION_EDIT, List.of(PersonPermissionsRoleDto.APPLICATION_ADD_CANCEL_EDIT)),
             arguments(Role.APPLICATION_CANCEL, List.of(PersonPermissionsRoleDto.APPLICATION_ADD_CANCEL_EDIT)),
-            arguments(Role.APPLICATION_CANCELLATION_REQUESTED, List.of(PersonPermissionsRoleDto.APPLICATION_ADD_CANCEL_EDIT))
+            arguments(Role.APPLICATION_CANCELLATION_REQUESTED, List.of(PersonPermissionsRoleDto.APPLICATION_ADD_CANCEL_EDIT)),
+            arguments(Role.COMPANY_CALENDAR_VIEW, List.of(PersonPermissionsRoleDto.COMPANY_CALENDAR_VIEW))
             );
     }
 

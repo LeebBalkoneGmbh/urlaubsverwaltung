@@ -22,6 +22,7 @@ import org.synyx.urlaubsverwaltung.tenancy.tenant.TenantContextHolder;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.security.config.http.SessionCreationPolicy.NEVER;
 import static org.synyx.urlaubsverwaltung.person.Role.BOSS;
+import static org.synyx.urlaubsverwaltung.person.Role.COMPANY_CALENDAR_VIEW;
 import static org.synyx.urlaubsverwaltung.person.Role.OFFICE;
 import static org.synyx.urlaubsverwaltung.person.Role.USER;
 
@@ -104,6 +105,7 @@ class SecurityWebConfiguration {
                     // Web
                     .requestMatchers("/login*").permitAll()
                     .requestMatchers("/web/absences/**").hasAuthority(USER.name())
+                    .requestMatchers("/web/global-absences", "/web/global-absences2").hasAuthority(COMPANY_CALENDAR_VIEW.name())
                     .requestMatchers("/web/application/**").hasAuthority(USER.name())
                     .requestMatchers("/web/department/**").hasAnyAuthority(BOSS.name(), OFFICE.name())
                     .requestMatchers("/web/google-api-handshake/**").hasAuthority(OFFICE.name())

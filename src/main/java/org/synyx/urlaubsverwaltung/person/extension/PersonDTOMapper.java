@@ -62,7 +62,13 @@ final class PersonDTOMapper {
     private static Set<RoleDTO> toRoleDTOs(Person person) {
         return person.getPermissions()
             .stream()
+            // the extension api does not know every role of this application, e.g. COMPANY_CALENDAR_VIEW
+            .filter(PersonDTOMapper::isKnownExtensionRole)
             .map(role -> RoleDTO.valueOf(role.name()))
             .collect(Collectors.toSet());
+    }
+
+    private static boolean isKnownExtensionRole(Role role) {
+        return Stream.of(RoleDTO.values()).anyMatch(roleDTO -> roleDTO.name().equals(role.name()));
     }
 }
